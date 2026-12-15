@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Canon imageRUNNER | Electrophotographic Cutaway & Physics Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            canon: {
+              red: '#cc0000',
+              dark: '#990000',
+              glow: 'rgba(204, 0, 0, 0.35)'
+            },
+            cad: {
+              bg: '#0b0f17',
+              panel: '#111827',
+              card: '#161f30',
+              border: '#243044'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom subtle CAD grid and scrollbar styling */
+    body {
+      background-color: #0b0f17;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+    .cad-grid-bg {
+      background-image: 
+        linear-gradient(to right, rgba(36, 48, 68, 0.3) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(36, 48, 68, 0.3) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #243044;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374a69;
+    }
+    canvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-canon-red selection:text-white">
+
+  <!-- Top Engineering Workstation Header -->
+  <header class="border-b border-cad-border bg-cad-panel/95 backdrop-blur-md sticky top-0 z-30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <!-- Canon-style Technical Wordmark Badge -->
+      <div class="flex items-center gap-2 bg-canon-red px-2.5 py-1 rounded text-white font-bold tracking-wider text-sm shadow-lg shadow-canon-glow">
+        <span>CANON</span>
+        <span class="text-[10px] font-mono bg-black/30 px-1.5 py-0.5 rounded">iR 1643iF</span>
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-semibold text-slate-100 leading-tight flex items-center gap-2">
+          Electrophotographic Image Formation Explorer
+          <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
+            ON-DEMAND FIXING ARCHITECTURE
+          </span>
+        </h1>
+        <p class="text-xs text-slate-400 font-mono">All-in-One Cartridge 057 • 43 PPM Monochrome Laser Engine</p>
+      </div>
+    </div>
+
+    <!-- Playback & Simulation Mode Controls -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <button id="btn-continuous" onclick="setSimMode('continuous')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-canon-red text-white shadow-sm transition flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+        Continuous Print
+      </button>
+      <button id="btn-slowmo" onclick="setSimMode('slowmo')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cad-card hover:bg-slate-800 text-slate-300 border border-cad-border transition">
+        0.25x Slow-Mo
+      </button>
+      <button id="btn-pause" onclick="setSimMode('pause')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cad-card hover:bg-slate-800 text-slate-300 border border-cad-border transition">
+        Pause
+      </button>
+      <button id="btn-single" onclick="triggerSinglePage()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/40 transition flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Feed Single Sheet
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0">
+
+    <!-- Left / Center Interactive Cutaway Canvas Area (8 cols on lg) -->
+    <section class="lg:col-span-8 flex flex-col border-b lg:border-b-0 lg:border-r border-cad-border relative bg-cad-bg cad-grid-bg">
+      
+      <!-- Overlay Toggle Toolbar -->
+      <div class="p-2.5 sm:px-4 border-b border-cad-border/80 bg-cad-panel/80 backdrop-blur flex flex-wrap items-center justify-between gap-2 z-20">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-slate-400 font-mono text-[11px] mr-1">OVERLAYS:</span>
+          <button id="toggle-voltage" onclick="toggleOverlay('voltage')" class="px-2.5 py-1 rounded-md font-mono text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/40 transition">
+            ⚡ Surface Potential (-600V/-100V)
+          </button>
+          <button id="toggle-laser" onclick="toggleOverlay('laser')" class="px-2.5 py-1 rounded-md font-mono text-[11px] bg-rose-500/20 text-rose-300 border border-rose-500/40 transition">
+            🔴 LSU Beam Path
+          </button>
+          <button id="toggle-paperpath" onclick="toggleOverlay('paperpath')" class="px-2.5 py-1 rounded-md font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">
+            ⇪ Paper Flow
+          </button>
+          <button id="toggle-labels" onclick="toggleOverlay('labels')" class="px-2.5 py-1 rounded-md font-mono text-[11px] bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">
+            🏷 Callouts
+          </button>
+        </div>
+
+        <!-- Zoom & Camera Controls -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-stage-lock" onclick="toggleStageLock()" class="px-2.5 py-1 rounded-md text-xs font-medium bg-cad-card text-slate-300 border border-cad-border hover:border-canon-red transition flex items-center gap-1.5" title="Auto-zoom camera onto active stage">
+            <span id="lock-indicator" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            Stage Focus Lock
+          </button>
+          <button onclick="resetCamera()" class="px-2 py-1 rounded-md text-xs font-mono bg-cad-card hover:bg-slate-800 text-slate-300 border border-cad-border" title="Reset Zoom & Pan">
+            100% Fit
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div id="canvas-wrapper" class="relative flex-1 min-h-[440px] sm:min-h-[540px] lg:min-h-[620px] w-full overflow-hidden">
+        <canvas id="mfpCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- Top-Left Real-Time Telemetry HUD -->
+        <div class="absolute top-3 left-3 pointer-events-none bg-cad-panel/90 backdrop-blur border border-cad-border rounded-xl p-3 shadow-xl max-w-[230px] hidden sm:block">
+          <div class="flex items-center justify-between border-b border-cad-border pb-1.5 mb-2">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Engine Telemetry</span>
+            <span id="hud-status-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400">READY / PRINTING</span>
+          </div>
+          <div class="space-y-1.5 font-mono text-[11px]">
+            <div class="flex justify-between">
+              <span class="text-slate-400">OPC Drum Bias:</span>
+              <span id="hud-drum-v" class="text-cyan-400 font-semibold">-600 V DC</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Latent Image:</span>
+              <span id="hud-latent-v" class="text-amber-400 font-semibold">-100 V DC</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Dev. Cylinder:</span>
+              <span class="text-slate-200">-420 V AC+DC</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Transfer Bias:</span>
+              <span class="text-emerald-400">+1,450 V DC</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Ceramic Fuser:</span>
+              <span id="hud-fuser-temp" class="text-rose-400 font-semibold">195 °C (Instant)</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Polygon Mirror:</span>
+              <span id="hud-polygon-rpm" class="text-slate-200">24,800 RPM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom-Left Live Simulated Output Page Preview (Service Diagnostic Monitor) -->
+        <div class="absolute bottom-3 left-3 bg-cad-panel/95 backdrop-blur border border-cad-border rounded-xl p-2.5 shadow-2xl flex items-center gap-3 z-10">
+          <div class="relative w-16 h-22 sm:w-20 sm:h-28 bg-white rounded shadow-inner overflow-hidden border border-slate-400 shrink-0">
+            <canvas id="outputPreviewCanvas" width="120" height="168" class="w-full h-full block"></canvas>
+            <div class="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] font-mono text-center text-white py-0.5">
+              OUT TRAY
+            </div>
+          </div>
+          <div class="max-w-[165px] sm:max-w-[190px]">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Output Print Quality</div>
+            <div id="fault-preview-title" class="text-xs font-semibold text-emerald-400 mt-0.5">Normal Engine Output</div>
+            <p id="fault-preview-desc" class="text-[11px] text-slate-300 leading-snug mt-1">
+              Sharp 1200 dpi-eq monochrome text & vector halftones. Zero background fog.
+            </p>
+            <div class="mt-1.5 text-[10px] font-mono text-slate-500">
+              Drag to pan • Scroll/Pinch to zoom
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom-Right Quick Stage Stepper Pill -->
+        <div class="absolute bottom-3 right-3 bg-cad-panel/95 backdrop-blur border border-cad-border rounded-xl p-1.5 shadow-xl flex items-center gap-1 z-10">
+          <button onclick="prevStage()" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 transition" title="Previous Stage">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="px-2 text-center min-w-[110px]">
+            <div class="text-[10px] font-mono text-canon-red font-bold" id="pill-stage-num">STAGE 1 / 7</div>
+            <div class="text-xs font-semibold text-white truncate" id="pill-stage-name">Primary Charging</div>
+          </div>
+          <button onclick="nextStage()" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 transition" title="Next Stage">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Diagnostic & 7-Stage Engineering Inspector Panel (4 cols on lg) -->
+    <aside class="lg:col-span-4 bg-cad-panel flex flex-col max-h-none lg:max-h-[calc(100vh-57px)] lg:overflow-y-auto">
+      
+      <!-- 7-Stage Canon Image Formation Selector -->
+      <div class="p-4 border-b border-cad-border">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-mono uppercase tracking-wider text-slate-400 font-semibold">
+            7-Stage Image Formation Cycle
+          </h2>
+          <span class="text-[11px] font-mono text-cyan-400">Click stage to inspect</span>
+        </div>
+
+        <!-- Stage Pills Grid -->
+        <div id="stage-buttons-grid" class="grid grid-cols-4 sm:grid-cols-7 lg:grid-cols-4 gap-1.5 mb-3">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- Active Stage Engineering Breakdown Card -->
+        <div id="stage-detail-card" class="bg-cad-card border border-cad-border rounded-xl p-3.5 shadow-inner space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span id="detail-badge" class="inline-block text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-canon-red/20 text-canon-red border border-canon-red/40">
+                STAGE 01
+              </span>
+              <h3 id="detail-title" class="text-base font-bold text-white mt-1">Primary Charging (PCR)</h3>
+            </div>
+            <div class="text-right font-mono">
+              <div class="text-[10px] text-slate-400">SURFACE POTENTIAL</div>
+              <div id="detail-voltage" class="text-xs font-bold text-cyan-400">0V → -600V</div>
+            </div>
+          </div>
+
+          <p id="detail-mechanism" class="text-xs text-slate-300 leading-relaxed">
+            A conductive rubber Primary Charging Roller (PCR) presses directly against the Organic Photoconductor (OPC) drum, applying a uniform negative DC/AC bias to charge the photosensitive surface to -600V.
+          </p>
+
+          <!-- Canon Engineering Highlight Box -->
+          <div class="bg-slate-900/80 border-l-2 border-canon-red rounded-r-lg p-2.5">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-canon-red font-semibold mb-0.5">
+              Canon Architecture Advantage
+            </div>
+            <p id="detail-canon-note" class="text-[11px] text-slate-300 leading-snug">
+              Contact roller charging replaces high-voltage corona wires, eliminating ozone emissions and integrating seamlessly into Canon's All-in-One Cartridge 057.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Field-Diagnostic Fault Simulator -->
+      <div class="p-4 border-b border-cad-border">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-mono uppercase tracking-wider text-slate-400 font-semibold flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            Field-Diagnostic Fault Simulator
+          </h2>
+          <span class="text-[10px] font-mono text-slate-500">SERVICE MODE</span>
+        </div>
+        <p class="text-[11px] text-slate-400 mb-3">
+          Simulate subsystem wear or optical contamination to observe real-time physics and print output defects.
+        </p>
+
+        <div class="space-y-1.5" id="fault-buttons-list">
+          <button onclick="setFaultState('normal')" data-fault="normal" class="fault-btn w-full text-left p-2.5 rounded-lg border border-emerald-500/50 bg-emerald-500/10 transition flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-emerald-300">Normal Operation (Nominal)</div>
+              <div class="text-[11px] text-slate-400">All voltages, laser optics & 195°C ceramic fuser nominal</div>
+            </div>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          </button>
+
+          <button onclick="setFaultState('dirty_lsu')" data-fault="dirty_lsu" class="fault-btn w-full text-left p-2.5 rounded-lg border border-cad-border bg-cad-card hover:bg-slate-800/80 transition flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-slate-200">Dirty LSU Slit Glass / Dust</div>
+              <div class="text-[11px] text-slate-400">Blocks laser beam → unexposed -600V stripe → white void</div>
+            </div>
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+          </button>
+
+          <button onclick="setFaultState('worn_pcr')" data-fault="worn_pcr" class="fault-btn w-full text-left p-2.5 rounded-lg border border-cad-border bg-cad-card hover:bg-slate-800/80 transition flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-slate-200">Worn PCR / OPC Drum Fatigue</div>
+              <div class="text-[11px] text-slate-400">Weak -380V dark charge → background gray fog & ghosting</div>
+            </div>
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+          </button>
+
+          <button onclick="setFaultState('low_fuser')" data-fault="low_fuser" class="fault-btn w-full text-left p-2.5 rounded-lg border border-cad-border bg-cad-card hover:bg-slate-800/80 transition flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-slate-200">Low Fuser Temp / Fixing Film Wear</div>
+              <div class="text-[11px] text-slate-400">135°C ceramic heater under-cures toner → cold offset smear</div>
+            </div>
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+          </button>
+
+          <button onclick="setFaultState('blade_nick')" data-fault="blade_nick" class="fault-btn w-full text-left p-2.5 rounded-lg border border-cad-border bg-cad-card hover:bg-slate-800/80 transition flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-slate-200">Cleaning Blade Edge Nick</div>
+              <div class="text-[11px] text-slate-400">Residual toner escapes past blade → repetitive vertical black line</div>
+            </div>
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Canon Subsystems Legend & Architecture Key -->
+      <div class="p-4">
+        <h2 class="text-xs font-mono uppercase tracking-wider text-slate-400 font-semibold mb-2.5">
+          Cutaway Subsystem Legend
+        </h2>
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div class="flex items-center gap-2 bg-cad-card/60 p-2 rounded-lg border border-cad-border/60">
+            <span class="w-3 h-3 rounded-full bg-cyan-400 shrink-0"></span>
+            <span class="text-slate-300">OPC Drum (-600V)</span>
+          </div>
+          <div class="flex items-center gap-2 bg-cad-card/60 p-2 rounded-lg border border-cad-border/60">
+            <span class="w-3 h-3 rounded-full bg-rose-500 shrink-0"></span>
+            <span class="text-slate-300">LSU Laser (-100V)</span>
+          </div>
+          <div class="flex items-center gap-2 bg-cad-card/60 p-2 rounded-lg border border-cad-border/60">
+            <span class="w-3 h-3 rounded-full bg-slate-900 border border-slate-400 shrink-0"></span>
+            <span class="text-slate-300">Magnetic Toner (-)</span>
+          </div>
+          <div class="flex items-center gap-2 bg-cad-card/60 p-2 rounded-lg border border-cad-border/60">
+            <span class="w-3 h-3 rounded-full bg-emerald-400 shrink-0"></span>
+            <span class="text-slate-300">Transfer Roller (+)</span>
+          </div>
+          <div class="flex items-center gap-2 bg-cad-card/60 p-2 rounded-lg border border-cad-border/60">
+            <span class="w-3 h-3 rounded-full bg-amber-500 shrink-0"></span>
+            <span class="text-slate-300">Ceramic Fuser</span>
+          </div>
+          <div class="flex items-center gap-2 bg-cad-card/60 p-2 rounded-lg border border-cad-border/60">
+            <span class="w-3 h-3 rounded-full bg-purple-400 shrink-0"></span>
+            <span class="text-slate-300">DADF Scanner</span>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * Canon imageRUNNER (iR 1643iF Architecture)
+     * Interactive Cutaway Explorer & Real-Time Electrophotographic Physics Simulation
+     */
+
+    // --- 7-Stage Canon Image Formation Engineering Data ---
+    const STAGES = [
+      {
+        id: 1,
+        short: '1. Charge',
+        title: 'Primary Charging (PCR)',
+        voltage: '0V → -600V DC',
+        mechanism: 'A conductive rubber Primary Charging Roller (PCR) rotates in direct contact with the Organic Photoconductor (OPC) drum. Combined DC and AC bias uniformly deposits negative electrons across the photosensitive layer in complete darkness.',
+        canonNote: 'Contact roller charging eliminates high-voltage corona wires, preventing ozone generation and simplifying maintenance inside Canon\'s All-in-One Cartridge 057.',
+        focus: { x: 435, y: 295, zoom: 2.05 }
+      },
+      {
+        id: 2,
+        short: '2. Expose',
+        title: 'Laser Exposure (LSU)',
+        voltage: '-600V → -100V',
+        mechanism: 'A semiconductor laser diode modulates according to raster image data. A high-speed spinning polygonal mirror sweeps the beam across the OPC drum, discharging struck areas to -100V to form an invisible electrostatic latent image.',
+        canonNote: 'Canon\'s precision f-theta lens assembly ensures uniform beam spot diameter and constant linear scan velocity from edge to edge.',
+        focus: { x: 440, y: 215, zoom: 1.85 }
+      },
+      {
+        id: 3,
+        short: '3. Develop',
+        title: 'Developing (Jumping Toner)',
+        voltage: 'Dev Bias: -420V',
+        mechanism: 'Monocomponent magnetic toner inside the cartridge hopper is agitated and negatively charged by friction against the rotating Developing Cylinder and doctor blade. Toner jumps across the micro-gap onto discharged (-100V) latent image zones while being repelled by -600V background areas.',
+        canonNote: 'Canon Spherical / Magnetic Single-Component Toner eliminates carrier-beads developer unit wear, delivering crisp 1200 dpi-equivalent text.',
+        focus: { x: 365, y: 335, zoom: 2.15 }
+      },
+      {
+        id: 4,
+        short: '4. Transfer',
+        title: 'Electrostatic Transfer',
+        voltage: 'Transfer: +1,450V',
+        mechanism: 'As the print sheet passes between the OPC drum and the positively biased Transfer Charging Roller beneath it, strong electrostatic attraction pulls the negatively charged toner particles off the drum surface onto the paper fibers.',
+        canonNote: 'Automatic Transfer Voltage Control (ATVC) senses paper impedance and ambient humidity to calibrate optimal transfer current.',
+        focus: { x: 475, y: 365, zoom: 2.15 }
+      },
+      {
+        id: 5,
+        short: '5. Separate',
+        title: 'Curvature & Static Separation',
+        voltage: 'Static Eliminator',
+        mechanism: 'Paper stiffness combined with the tight radius of the small-diameter OPC drum naturally separates the leading edge from the drum, assisted by a grounded static-charge eliminator needle array that neutralizes paper-to-drum electrostatic cling.',
+        canonNote: 'Compact 24mm/30mm OPC drum geometry creates a steep curvature angle that reliably detaches lightweight 60 g/m² media without jams.',
+        focus: { x: 525, y: 350, zoom: 2.15 }
+      },
+      {
+        id: 6,
+        short: '6. Fixing',
+        title: 'Canon On-Demand Fixing',
+        voltage: '195°C Thermal Nip',
+        mechanism: 'The paper enters the nip between a low-thermal-capacity ceramic heater wrapped in a thin cylindrical fixing film and an elastic lower pressure roller. Heat and pressure instantly melt the toner resin into the paper fibers.',
+        canonNote: 'Canon\'s signature On-Demand Fixing technology heats only the thin film at the nip rather than a massive aluminum roller—achieving near-zero standby power and < 5s first-print warmup.',
+        focus: { x: 605, y: 270, zoom: 2.1 }
+      },
+      {
+        id: 7,
+        short: '7. Clean',
+        title: 'Drum Cleaning & Waste Recovery',
+        voltage: 'Residual Sweep',
+        mechanism: 'A precision polyurethane cleaning blade angled counter to drum rotation scrapes off the remaining ~5-8% un-transferred toner and paper dust, channeling it into the sealed waste toner chamber before the drum re-enters Primary Charging.',
+        canonNote: 'Sealed waste toner containment inside the All-in-One cartridge ensures zero-mess replacement and protects optical components.',
+        focus: { x: 485, y: 310, zoom: 2.2 }
+      }
+    ];
+
+    // --- Fault Diagnostics Metadata ---
+    const FAULT_STATES = {
+      normal: {
+        title: 'Normal Engine Output',
+        color: 'text-emerald-400',
+        desc: 'Sharp 1200 dpi-eq monochrome text & vector halftones. Zero background fog.',
+        drumDarkV: '-600 V DC',
+        drumLightV: '-100 V DC',
+        fuserTemp: '195 °C (Instant)',
+        statusBadge: 'NOMINAL / READY'
+      },
+      dirty_lsu: {
+        title: 'Vertical White Void Streak',
+        color: 'text-amber-400',
+        desc: 'Contamination on LSU slit glass blocks laser exposure; drum stays at -600V and repels toner.',
+        drumDarkV: '-600 V DC',
+        drumLightV: '-600V (Blocked)',
+        fuserTemp: '195 °C (Instant)',
+        statusBadge: 'OPTICS WARNING'
+      },
+      worn_pcr: {
+        title: 'Background Fog & Ghosting',
+        color: 'text-rose-400',
+        desc: 'Degraded PCR fails to reach -600V; weak potential contrast allows stray toner onto white background.',
+        drumDarkV: '-380 V (Weak)',
+        drumLightV: '-110 V DC',
+        fuserTemp: '195 °C (Instant)',
+        statusBadge: 'CARTRIDGE WEAR'
+      },
+      low_fuser: {
+        title: 'Unfused Toner Smear / Offset',
+        color: 'text-rose-400',
+        desc: 'Ceramic heater under-temperature fails to melt toner resin; smudges on delivery rollers.',
+        drumDarkV: '-600 V DC',
+        drumLightV: '-100 V DC',
+        fuserTemp: '135 °C (LOW!)',
+        statusBadge: 'E000 FUSER TEMP'
+      },
+      blade_nick: {
+        title: 'Vertical Black Toner Line',
+        color: 'text-amber-400',
+        desc: 'Micro-nick in polyurethane cleaning blade lets residual toner pass through every drum revolution.',
+        drumDarkV: '-600 V DC',
+        drumLightV: '-100 V DC',
+        fuserTemp: '195 °C (Instant)',
+        statusBadge: 'BLADE DEFECT'
+      }
+    };
+
+    // --- Application State ---
+    const state = {
+      simMode: 'continuous', // 'continuous' | 'slowmo' | 'pause'
+      activeStage: 1,
+      stageLock: false,
+      fault: 'normal',
+      overlays: {
+        voltage: true,
+        laser: true,
+        paperpath: true,
+        labels: true
+      },
+      // Camera transform in logical CAD coordinates (900 x 560 design space)
+      camera: {
+        x: 0,
+        y: 0,
+        zoom: 1,
+        targetX: 0,
+        targetY: 0,
+        targetZoom: 1
+      },
+      isDragging: false,
+      dragStart: { x: 0, y: 0 },
+      // Physics Simulation Clock & Entities
+      time: 0,
+      drumAngle: 0,
+      polygonAngle: 0,
+      laserSweepT: 0,
+      laserActive: true,
+      drumSurface: [], // 72 angular segments around OPC drum
+      developingParticles: [],
+      wasteParticles: [],
+      sheets: [], // Active paper sheets moving through path
+      singleSheetRequested: false
+    };
+
+    // Design space dimensions for the cutaway chassis
+    const DESIGN_W = 900;
+    const DESIGN_H = 560;
+
+    // Core Component Geometry (in DESIGN_W x DESIGN_H coordinates)
+    const GEOM = {
+      drum: { x: 470, y: 315, r: 42 },
+      pcr: { x: 432, y: 277, r: 13 },
+      devRoller: { x: 412, y: 325, r: 18 },
+      hopper: { x: 310, y: 295, w: 92, h: 72 },
+      blade: { x: 505, y: 288 },
+      wasteBin: { x: 515, y: 255, w: 54, h: 36 },
+      lsu: { x: 335, y: 185, w: 175, h: 58 },
+      polygon: { x: 405, y: 212, r: 15 },
+      transfer: { x: 470, y: 371, r: 14 },
+      regTop: { x: 375, y: 363, r: 9 },
+      regBot: { x: 375, y: 383, r: 9 },
+      fuserFilm: { x: 605, y: 262, r: 21 },
+      fuserPress: { x: 626, y: 280, r: 18 },
+      exitTop: { x: 565, y: 188, r: 9 },
+      exitBot: { x: 565, y: 206, r: 9 },
+      cassette: { x: 260, y: 445, w: 340, h: 64 },
+      pickupRoller: { x: 290, y: 432, r: 14 },
+      dadf: { x: 250, y: 58, w: 410, h: 64 },
+      platen: { x: 245, y: 124, w: 425, h: 10 }
+    };
+
+    // Paper Path Spline Waypoints (from Cassette Pickup -> Registration -> Transfer Nip -> Fuser Nip -> Face-Down Output Tray)
+    const PAPER_PATH = [
+      { x: 310, y: 442 }, // 0: Cassette stack top
+      { x: 272, y: 420 }, // 1: Pickup separation curve
+      { x: 282, y: 382 }, // 2: Vertical feed loop
+      { x: 335, y: 373 }, // 3: Pre-registration guide
+      { x: 375, y: 373 }, // 4: Registration rollers nip
+      { x: 430, y: 365 }, // 5: Transfer approach
+      { x: 470, y: 358 }, // 6: OPC Drum / Transfer Roller Nip!
+      { x: 525, y: 345 }, // 7: Separation zone
+      { x: 578, y: 312 }, // 8: Fuser entry guide
+      { x: 615, y: 271 }, // 9: On-Demand Fixing Nip!
+      { x: 602, y: 222 }, // 10: Upper delivery guide
+      { x: 565, y: 197 }, // 11: Face-down exit rollers
+      { x: 475, y: 186 }  // 12: Face-down delivery tray resting position
+    ];
+
+    // Precompute cumulative arc lengths along PAPER_PATH for smooth constant-speed sheet motion
+    const PATH_SEGMENTS = [];
+    let TOTAL_PATH_LENGTH = 0;
+    for (let i = 0; i < PAPER_PATH.length - 1; i++) {
+      const p1 = PAPER_PATH[i];
+      const p2 = PAPER_PATH[i + 1];
+      const len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      PATH_SEGMENTS.push({ p1, p2, len, startDist: TOTAL_PATH_LENGTH });
+      TOTAL_PATH_LENGTH += len;
+    }
+
+    function getPointAtDistance(dist) {
+      const clamped = Math.max(0, Math.min(TOTAL_PATH_LENGTH, dist));
+      for (let i = 0; i < PATH_SEGMENTS.length; i++) {
+        const seg = PATH_SEGMENTS[i];
+        if (clamped <= seg.startDist + seg.len || i === PATH_SEGMENTS.length - 1) {
+          const t = seg.len > 0 ? (clamped - seg.startDist) / seg.len : 0;
+          const x = seg.p1.x + (seg.p2.x - seg.p1.x) * t;
+          const y = seg.p1.y + (seg.p2.y - seg.p1.y) * t;
+          const angle = Math.atan2(seg.p2.y - seg.p1.y, seg.p2.x - seg.p1.x);
+          return { x, y, angle };
+        }
+      }
+      return { x: PAPER_PATH[0].x, y: PAPER_PATH[0].y, angle: 0 };
+    }
+
+    // Initialize 72 angular segments on the OPC Drum surface
+    const NUM_DRUM_SEGS = 72;
+    function initDrumSurface() {
+      state.drumSurface = [];
+      for (let i = 0; i < NUM_DRUM_SEGS; i++) {
+        state.drumSurface.push({
+          charge: -600,     // -600V charged, -100V exposed latent image, 0V uncharged
+          hasToner: false,  // Toner adhered after developing station
+          isFog: false      // Stray background toner if PCR worn
+        });
+      }
+    }
+
+    // Spawn a new sheet into the paper path
+    function spawnSheet() {
+      // Prevent overlapping sheets too closely
+      if (state.sheets.length > 0) {
+        const last = state.sheets[state.sheets.length - 1];
+        if (last.headDist < 220) return;
+      }
+      state.sheets.push({
+        headDist: 15,
+        length: 145,
+        tonerSegments: [], // array of normalized positions [0..1] along sheet where toner transferred
+        fusedProgress: 0,  // 0..1 how much of sheet passed fuser nip
+        doneTimer: 0
+      });
+    }
+
+    // --- DOM & UI Setup ---
+    const canvas = document.getElementById('mfpCanvas');
+    const ctx = canvas.getContext('2d');
+    const previewCanvas = document.getElementById('outputPreviewCanvas');
+    const previewCtx = previewCanvas.getContext('2d');
+
+    function buildStageButtons() {
+      const grid = document.getElementById('stage-buttons-grid');
+      grid.innerHTML = '';
+      STAGES.forEach(st => {
+        const btn = document.createElement('button');
+        btn.id = `stage-btn-${st.id}`;
+        btn.onclick = () => selectStage(st.id);
+        btn.className = `px-2 py-2 rounded-lg text-[11px] font-mono font-medium border transition text-center truncate ${
+          st.id === state.activeStage
+            ? 'bg-canon-red text-white border-canon-red shadow-md shadow-canon-glow'
+            : 'bg-cad-card text-slate-300 border-cad-border hover:border-slate-500'
+        }`;
+        btn.textContent = st.short;
+        grid.appendChild(btn);
+      });
+    }
+
+    function selectStage(id) {
+      state.activeStage = id;
+      const st = STAGES.find(s => s.id === id);
+      if (!st) return;
+
+      // Update buttons
+      STAGES.forEach(s => {
+        const b = document.getElementById(`stage-btn-${s.id}`);
+        if (!b) return;
+        if (s.id === id) {
+          b.className = 'px-2 py-2 rounded-lg text-[11px] font-mono font-medium border transition text-center truncate bg-canon-red text-white border-canon-red shadow-md shadow-canon-glow';
+        } else {
+          b.className = 'px-2 py-2 rounded-lg text-[11px] font-mono font-medium border transition text-center truncate bg-cad-card text-slate-300 border-cad-border hover:border-slate-500';
+        }
+      });
+
+      // Update detail card & pill
+      document.getElementById('detail-badge').textContent = `STAGE 0${st.id}`;
+      document.getElementById('detail-title').textContent = st.title;
+      document.getElementById('detail-voltage').textContent = st.voltage;
+      document.getElementById('detail-mechanism').textContent = st.mechanism;
+      document.getElementById('detail-canon-note').textContent = st.canonNote;
+
+      document.getElementById('pill-stage-num').textContent = `STAGE ${st.id} / 7`;
+      document.getElementById('pill-stage-name').textContent = st.title.split(' (')[0];
+
+      if (state.stageLock) {
+        focusOnStage(st);
+      }
+    }
+
+    function prevStage() {
+      const next = state.activeStage > 1 ? state.activeStage - 1 : 7;
+      selectStage(next);
+    }
+
+    function nextStage() {
+      const next = state.activeStage < 7 ? state.activeStage + 1 : 1;
+      selectStage(next);
+    }
+
+    function focusOnStage(st) {
+      state.camera.targetZoom = st.focus.zoom;
+      state.camera.targetX = (DESIGN_W / 2 - st.focus.x) * st.focus.zoom;
+      state.camera.targetY = (DESIGN_H / 2 - st.focus.y) * st.focus.zoom;
+    }
+
+    function toggleStageLock() {
+      state.stageLock = !state.stageLock;
+      const btn = document.getElementById('btn-stage-lock');
+      const dot = document.getElementById('lock-indicator');
+      if (state.stageLock) {
+        btn.classList.add('border-canon-red', 'text-white', 'bg-canon-red/20');
+        dot.classList.replace('bg-slate-500', 'bg-canon-red');
+        const st = STAGES.find(s => s.id === state.activeStage);
+        if (st) focusOnStage(st);
+      } else {
+        btn.classList.remove('border-canon-red', 'text-white', 'bg-canon-red/20');
+        dot.classList.replace('bg-canon-red', 'bg-slate-500');
+      }
+    }
+
+    function resetCamera() {
+      state.stageLock = false;
+      const btn = document.getElementById('btn-stage-lock');
+      const dot = document.getElementById('lock-indicator');
+      btn.classList.remove('border-canon-red', 'text-white', 'bg-canon-red/20');
+      dot.classList.replace('bg-canon-red', 'bg-slate-500');
+
+      state.camera.targetX = 0;
+      state.camera.targetY = 0;
+      state.camera.targetZoom = 1;
+    }
+
+    function setSimMode(mode) {
+      state.simMode = mode;
+      const ids = ['continuous', 'slowmo', 'pause'];
+      ids.forEach(m => {
+        const el = document.getElementById(`btn-${m}`);
+        if (m === mode) {
+          el.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-canon-red text-white shadow-sm transition flex items-center gap-1.5';
+        } else {
+          el.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cad-card hover:bg-slate-800 text-slate-300 border border-cad-border transition';
+        }
+      });
+
+      const badge = document.getElementById('hud-status-badge');
+      if (mode === 'pause') {
+        badge.textContent = 'PAUSED';
+        badge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400';
+      } else if (mode === 'slowmo') {
+        badge.textContent = '0.25X DIAGNOSTIC';
+        badge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-400';
+      } else {
+        badge.textContent = FAULT_STATES[state.fault].statusBadge;
+        badge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400';
+      }
+    }
+
+    function triggerSinglePage() {
+      if (state.simMode === 'pause') {
+        setSimMode('continuous');
+      }
+      spawnSheet();
+    }
+
+    function toggleOverlay(key) {
+      state.overlays[key] = !state.overlays[key];
+      const btn = document.getElementById(`toggle-${key}`);
+      if (state.overlays[key]) {
+        btn.classList.remove('opacity-40');
+      } else {
+        btn.classList.add('opacity-40');
+      }
+    }
+
+    function setFaultState(faultKey) {
+      state.fault = faultKey;
+      const info = FAULT_STATES[faultKey];
+
+      // Update fault buttons styling
+      document.querySelectorAll('.fault-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-fault') === faultKey;
+        const dot = btn.querySelector('span');
+        if (isSelected) {
+          btn.className = 'fault-btn w-full text-left p-2.5 rounded-lg border border-canon-red bg-canon-red/15 transition flex items-center justify-between';
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-canon-red animate-ping';
+        } else {
+          btn.className = 'fault-btn w-full text-left p-2.5 rounded-lg border border-cad-border bg-cad-card hover:bg-slate-800/80 transition flex items-center justify-between';
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-600';
+        }
+      });
+
+      // Update HUD & Output Preview description
+      document.getElementById('hud-drum-v').textContent = info.drumDarkV;
+      document.getElementById('hud-latent-v').textContent = info.drumLightV;
+      document.getElementById('hud-fuser-temp').textContent = info.fuserTemp;
+      document.getElementById('hud-status-badge').textContent = info.statusBadge;
+
+      const titleEl = document.getElementById('fault-preview-title');
+      titleEl.textContent = info.title;
+      titleEl.className = `text-xs font-semibold mt-0.5 ${info.color}`;
+      document.getElementById('fault-preview-desc').textContent = info.desc;
+
+      renderOutputPreview();
+    }
+
+    // --- Live Output Page Preview Renderer ---
+    function renderOutputPreview() {
+      const w = previewCanvas.width;
+      const h = previewCanvas.height;
+      previewCtx.clearRect(0, 0, w, h);
+
+      // Paper sheet base
+      previewCtx.fillStyle = '#f8fafc';
+      previewCtx.fillRect(0, 0, w, h);
+
+      // If Worn PCR: Background gray fog
+      if (state.fault === 'worn_pcr') {
+        previewCtx.fillStyle = 'rgba(71, 85, 105, 0.24)';
+        previewCtx.fillRect(0, 0, w, h);
+      }
+
+      // Simulated document header & graphics (Canon technical test sheet)
+      previewCtx.fillStyle = '#1e293b';
+      previewCtx.fillRect(14, 14, 42, 8); // Header block
+      previewCtx.fillStyle = '#64748b';
+      previewCtx.fillRect(14, 26, 70, 3);
+
+      // Text lines
+      previewCtx.fillStyle = '#0f172a';
+      for (let row = 0; row < 8; row++) {
+        const y = 38 + row * 9;
+        const lineW = row === 7 ? 52 : 90;
+        previewCtx.fillRect(14, y, lineW, 3.5);
+      }
+
+      // Vector halftone chart box
+      previewCtx.strokeStyle = '#0f172a';
+      previewCtx.lineWidth = 1.5;
+      previewCtx.strokeRect(14, 115, 92, 34);
+      previewCtx.fillStyle = '#334155';
+      previewCtx.fillRect(22, 132, 12, 17);
+      previewCtx.fillRect(42, 124, 12, 25);
+      previewCtx.fillRect(62, 120, 12, 29);
+      previewCtx.fillRect(82, 127, 12, 22);
+
+      // Ghosting repeat if worn PCR
+      if (state.fault === 'worn_pcr') {
+        previewCtx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        previewCtx.fillRect(14, 72, 42, 8);
+      }
+
+      // Dirty LSU Optics: Vertical white void streak down the page
+      if (state.fault === 'dirty_lsu') {
+        previewCtx.fillStyle = '#f8fafc';
+        previewCtx.fillRect(52, 0, 14, h);
+      }
+
+      // Low Fuser Temp: Smudged / smeared toner streaks
+      if (state.fault === 'low_fuser') {
+        previewCtx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        for (let row = 0; row < 8; row++) {
+          const y = 38 + row * 9;
+          previewCtx.fillRect(18, y + 2, 85, 5);
+        }
+        // Roller offset smudge marks
+        previewCtx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+        previewCtx.beginPath();
+        previewCtx.ellipse(65, 95, 24, 9, 0.2, 0, Math.PI * 2);
+        previewCtx.fill();
+      }
+
+      // Cleaning Blade Nick: Continuous vertical black toner line
+      if (state.fault === 'blade_nick') {
+        previewCtx.fillStyle = '#090d16';
+        previewCtx.fillRect(78, 0, 3, h);
+      }
+    }
+
+    // --- Physics & Simulation Step ---
+    function normalizeAngle(a) {
+      let res = a % (Math.PI * 2);
+      if (res < 0) res += Math.PI * 2;
+      return res;
+    }
+
+    function updateSimulation(dt) {
+      // Smooth camera interpolation
+      state.camera.x += (state.camera.targetX - state.camera.x) * 0.12;
+      state.camera.y += (state.camera.targetY - state.camera.y) * 0.12;
+      state.camera.zoom += (state.camera.targetZoom - state.camera.zoom) * 0.12;
+
+      if (state.simMode === 'pause') return;
+
+      const speedMult = state.simMode === 'slowmo' ? 0.25 : 1.0;
+      const effDt = dt * speedMult;
+      state.time += effDt;
+
+      // Rotate OPC Drum clockwise (positive angle)
+      const drumOmega = 1.45; // rad/s
+      state.drumAngle = normalizeAngle(state.drumAngle + drumOmega * effDt);
+
+      // Spin Polygon Mirror rapidly
+      state.polygonAngle += 18.0 * effDt;
+
+      // Modulate laser pulse pattern (simulating raster scan lines of text/graphics)
+      const pulseCycle = Math.sin(state.time * 13) + Math.cos(state.time * 29);
+      state.laserActive = pulseCycle > -0.25;
+
+      // Update each angular segment around the OPC Drum
+      // Station angles around drum center (470, 315):
+      // PCR contact: ~ -2.35 rad (top-left, 10:30 o'clock)
+      // Laser exposure: ~ -1.85 rad (top-left-top, 11:15 o'clock)
+      // Developing nip: ~ 2.95 rad / -3.33 rad (left, 8:45 o'clock)
+      // Transfer nip: ~ 1.57 rad (bottom, 6:00 o'clock)
+      // Cleaning blade: ~ -0.75 rad (top-right, 1:45 o'clock)
+      const darkTargetV = state.fault === 'worn_pcr' ? -380 : -600;
+
+      for (let i = 0; i < NUM_DRUM_SEGS; i++) {
+        const baseTheta = (i / NUM_DRUM_SEGS) * Math.PI * 2;
+        const worldTheta = normalizeAngle(baseTheta + state.drumAngle);
+        const seg = state.drumSurface[i];
+
+        // 1. Primary Charging Zone (around 3.85 to 4.15 rad, i.e., ~225 deg)
+        if (worldTheta > 3.75 && worldTheta < 4.10) {
+          seg.charge = darkTargetV;
+          seg.isFog = state.fault === 'worn_pcr' && (i % 3 === 0);
+        }
+
+        // 2. Laser Exposure Zone (around 4.35 to 4.55 rad, i.e., ~255 deg)
+        if (worldTheta >= 4.35 && worldTheta <= 4.55) {
+          if (state.laserActive && state.fault !== 'dirty_lsu') {
+            seg.charge = -100; // Discharged latent image!
+          }
+        }
+
+        // 3. Developing Zone (around 2.85 to 3.15 rad, i.e., ~170 deg)
+        if (worldTheta >= 2.85 && worldTheta <= 3.15) {
+          if (seg.charge > -250 || seg.isFog) {
+            if (!seg.hasToner) {
+              seg.hasToner = true;
+              // Spawn visual jumping toner particle across developing gap
+              state.developingParticles.push({
+                t: 0,
+                offsetY: (Math.random() - 0.5) * 14
+              });
+            }
+          }
+        }
+
+        // 4. Transfer Zone (around 1.45 to 1.70 rad, i.e., ~90 deg bottom)
+        if (worldTheta >= 1.45 && worldTheta <= 1.70) {
+          // Check if a paper sheet is currently inside the transfer nip
+          const sheetInTransfer = state.sheets.some(s => {
+            const tailDist = s.headDist - s.length;
+            return s.headDist >= 355 && tailDist <= 385;
+          });
+
+          if (sheetInTransfer && seg.hasToner) {
+            // 92% of toner transfers cleanly to paper; ~8% stays as residual toner
+            if (Math.random() > 0.12) {
+              seg.hasToner = false;
+            }
+          }
+        }
+
+        // 7. Cleaning Blade Zone (around 5.45 to 5.65 rad, i.e., ~318 deg top-right)
+        if (worldTheta >= 5.45 && worldTheta <= 5.65) {
+          if (seg.hasToner) {
+            // If cleaning blade nick fault, 25% slips past into PCR!
+            if (state.fault === 'blade_nick' && i % 4 === 0) {
+              // Escapes cleaning blade
+            } else {
+              seg.hasToner = false;
+              state.wasteParticles.push({
+                x: GEOM.blade.x + 6 + Math.random() * 10,
+                y: GEOM.blade.y - 4,
+                vx: 8 + Math.random() * 14,
+                vy: -12 - Math.random() * 12,
+                life: 1.0
+              });
+            }
+          }
+        }
+      }
+
+      // Update jumping toner particles
+      for (let i = state.developingParticles.length - 1; i >= 0; i--) {
+        state.developingParticles[i].t += effDt * 6.5;
+        if (state.developingParticles[i].t >= 1) {
+          state.developingParticles.splice(i, 1);
+        }
+      }
+
+      // Update waste toner particles
+      for (let i = state.wasteParticles.length - 1; i >= 0; i--) {
+        const p = state.wasteParticles[i];
+        p.x += p.vx * effDt;
+        p.y += p.vy * effDt;
+        p.vy += 35 * effDt; // gravity into waste bin
+        p.life -= effDt * 1.4;
+        if (p.life <= 0) state.wasteParticles.splice(i, 1);
+      }
+
+      // Auto-feed continuous sheets
+      if (state.simMode === 'continuous' || state.simMode === 'slowmo') {
+        if (state.sheets.length === 0 || state.sheets[state.sheets.length - 1].headDist > 330) {
+          spawnSheet();
+        }
+      }
+
+      // Advance active paper sheets along PAPER_PATH
+      const paperSpeed = 125; // logical px/sec
+      for (let i = state.sheets.length - 1; i >= 0; i--) {
+        const s = state.sheets[i];
+        if (s.headDist < TOTAL_PATH_LENGTH) {
+          s.headDist = Math.min(TOTAL_PATH_LENGTH, s.headDist + paperSpeed * effDt);
+        } else {
+          s.doneTimer += effDt;
+          if (s.doneTimer > 1.2) {
+            state.sheets.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    // --- Main Canvas Rendering ---
+    function resizeCanvas() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+    }
+
+    function renderCanvas() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Compute responsive scale to fit 900x560 logical canvas cleanly
+      const baseScale = Math.min(w / DESIGN_W, h / DESIGN_H) * 0.94;
+      const offsetX = (w - DESIGN_W * baseScale) / 2;
+      const offsetY = (h - DESIGN_H * baseScale) / 2;
+
+      ctx.save();
+      ctx.translate(offsetX + state.camera.x * baseScale, offsetY + state.camera.y * baseScale);
+      ctx.scale(baseScale * state.camera.zoom, baseScale * state.camera.zoom);
+
+      // 1. Draw Main Canon MFP Exterior Cutaway Shell
+      drawChassisShell();
+
+      // 2. Draw Top DADF & Platen Scanner Unit
+      drawDADFUnit();
+
+      // 3. Draw Paper Cassette & Paper Stack
+      drawPaperCassette();
+
+      // 4. Draw Paper Path Guide Track (if overlay enabled)
+      if (state.overlays.paperpath) {
+        drawPaperPathGuides();
+      }
+
+      // 5. Draw Laser Scanner Unit (LSU) & Spinning Polygon Mirror
+      drawLSUUnit();
+
+      // 6. Draw All-in-One Cartridge 057 Housing, Toner Hopper & Waste Bin
+      drawCartridgeHousing();
+
+      // 7. Draw Active Paper Sheets & Toner on Paper
+      drawActiveSheets();
+
+      // 8. Draw OPC Drum, Charges (-600V/-100V), Toner Layer & PCR
+      drawOPCDRumAssembly();
+
+      // 9. Draw Laser Beam Ray (from Polygon Mirror -> Fold Mirror -> OPC Drum)
+      if (state.overlays.laser) {
+        drawLaserBeam();
+      }
+
+      // 10. Draw Transfer Roller & Separation Eliminator
+      drawTransferAndSeparation();
+
+      // 11. Draw Canon On-Demand Fixing Assembly (Ceramic Heater + Thin Film + Pressure Roller)
+      drawOnDemandFixingAssembly();
+
+      // 12. Draw Registration & Exit Rollers
+      drawTransportRollers();
+
+      // 13. Draw Technical Callout Labels & Active Stage Highlight Ring
+      if (state.overlays.labels) {
+        drawComponentCallouts();
+      }
+      drawActiveStageHighlight();
+
+      ctx.restore();
+    }
+
+    function drawChassisShell() {
+      ctx.save();
+      // Outer MFP Silhouette
+      ctx.fillStyle = '#131b2b';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.5;
+      roundRect(ctx, 210, 134, 480, 386, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner dark mechanical cavity
+      ctx.fillStyle = '#0b101b';
+      roundRect(ctx, 228, 150, 444, 282, 12);
+      ctx.fill();
+
+      // Face-Down Delivery Tray Recess (Top center-left)
+      ctx.fillStyle = '#182236';
+      ctx.beginPath();
+      ctx.moveTo(315, 165);
+      ctx.lineTo(555, 198);
+      ctx.lineTo(555, 212);
+      ctx.lineTo(310, 178);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Canon Front Accent Trim
+      ctx.fillStyle = '#cc0000';
+      roundRect(ctx, 210, 220, 6, 95, 3);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawDADFUnit() {
+      const { x, y, w, h } = GEOM.dadf;
+      ctx.save();
+      // DADF Upper Body
+      ctx.fillStyle = '#1a2438';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      roundRect(ctx, x, y, w, h, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      // DADF Feed Tray & Rollers
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 25, y + 20);
+      ctx.lineTo(x + 150, y + 32);
+      ctx.arc(x + 150, y + 42, 10, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(x + 40, y + 52);
+      ctx.stroke();
+
+      // CIS Scanner Bar beneath Platen Glass
+      const scanX = x + 120 + Math.sin(state.time * 1.6) * 80;
+      ctx.fillStyle = '#24324d';
+      ctx.fillRect(GEOM.platen.x, GEOM.platen.y, GEOM.platen.w, GEOM.platen.h);
+
+      // Glowing CIS green/cyan LED carriage
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(scanX - 10, GEOM.platen.y + 3, 20, 6);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.beginPath();
+      ctx.moveTo(scanX - 10, GEOM.platen.y + 3);
+      ctx.lineTo(scanX - 18, GEOM.platen.y - 4);
+      ctx.lineTo(scanX + 18, GEOM.platen.y - 4);
+      ctx.lineTo(scanX + 10, GEOM.platen.y + 3);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawPaperCassette() {
+      const { x, y, w, h } = GEOM.cassette;
+      ctx.save();
+      // Cassette Drawer Tray
+      ctx.fillStyle = '#172033';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      roundRect(ctx, x, y, w, h, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Paper Stack inside cassette
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(x + 22, y + 10, w - 55, 24);
+      // Individual sheet lines
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 0.8;
+      for (let sy = y + 14; sy < y + 34; sy += 4) {
+        ctx.beginPath();
+        ctx.moveTo(x + 22, sy);
+        ctx.lineTo(x + w - 33, sy);
+        ctx.stroke();
+      }
+
+      // Spring-loaded bottom lift plate
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 22, y + 36);
+      ctx.lineTo(x + 110, y + 54);
+      ctx.lineTo(x + w - 33, y + 54);
+      ctx.stroke();
+
+      // Pickup Roller (D-shaped / rubber)
+      drawRoller(GEOM.pickupRoller.x, GEOM.pickupRoller.y, GEOM.pickupRoller.r, '#334155', '#94a3b8', state.drumAngle * 1.2);
+      ctx.restore();
+    }
+
+    function drawPaperPathGuides() {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.28)';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.setLineDash([8, 8]);
+      ctx.lineDashOffset = -state.time * 45;
+
+      ctx.beginPath();
+      PAPER_PATH.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawLSUUnit() {
+      const { x, y, w, h } = GEOM.lsu;
+      ctx.save();
+      // Sealed Laser Scanner Unit Enclosure
+      ctx.fillStyle = '#161e31';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.8;
+      roundRect(ctx, x, y, w, h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Laser Diode Emitter Block
+      ctx.fillStyle = '#991b1b';
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, x + 12, y + 18, 24, 18, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Spinning Hexagonal Polygon Mirror
+      const px = GEOM.polygon.x;
+      const py = GEOM.polygon.y;
+      const pr = GEOM.polygon.r;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(state.polygonAngle);
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const vx = Math.cos(a) * pr;
+        const vy = Math.sin(a) * pr;
+        if (i === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // F-Theta Focusing Lens
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(x + 115, y + 27, 5, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Fold Mirror
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + 150, y + 16);
+      ctx.lineTo(x + 162, y + 36);
+      ctx.stroke();
+
+      // Slit Glass Window (shows dust/contamination if dirty_lsu fault active)
+      if (state.fault === 'dirty_lsu') {
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(x + 145, y + h, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawCartridgeHousing() {
+      ctx.save();
+      // Toner Hopper Reservoir
+      const { x, y, w, h } = GEOM.hopper;
+      ctx.fillStyle = '#182032';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.8;
+      roundRect(ctx, x, y, w, h, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Magnetic Toner Powder Fill inside Hopper
+      ctx.fillStyle = '#090d16';
+      roundRect(ctx, x + 6, y + 18, w - 12, h - 24, 8);
+      ctx.fill();
+
+      // Agitator Paddle rotating inside toner hopper
+      const agX = x + w * 0.45;
+      const agY = y + h * 0.58;
+      ctx.save();
+      ctx.translate(agX, agY);
+      ctx.rotate(state.drumAngle * 0.8);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-22, 0);
+      ctx.lineTo(22, 0);
+      ctx.moveTo(0, -22);
+      ctx.lineTo(0, 22);
+      ctx.stroke();
+      ctx.restore();
+
+      // Developing Cylinder Roller
+      drawRoller(GEOM.devRoller.x, GEOM.devRoller.y, GEOM.devRoller.r, '#1e293b', '#94a3b8', -state.drumAngle * 1.4);
+      // Toner sleeve coat on developing cylinder
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(GEOM.devRoller.x, GEOM.devRoller.y, GEOM.devRoller.r + 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Jumping Toner Particles across Developing Gap
+      state.developingParticles.forEach(p => {
+        const px = GEOM.devRoller.x + GEOM.devRoller.r + p.t * 14;
+        const py = GEOM.devRoller.y + p.offsetY;
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(px, py, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Waste Toner Bin & Polyurethane Cleaning Blade
+      const wb = GEOM.wasteBin;
+      ctx.fillStyle = '#182032';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.6;
+      roundRect(ctx, wb.x, wb.y, wb.w, wb.h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Accumulated waste toner at bottom of waste bin
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(wb.x + 4, wb.y + wb.h - 11, wb.w - 8, 8);
+
+      // Cleaning Blade pressed against OPC drum
+      ctx.strokeStyle = state.fault === 'blade_nick' ? '#ef4444' : '#a855f7';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(GEOM.blade.x + 14, GEOM.blade.y - 12);
+      ctx.lineTo(GEOM.blade.x - 4, GEOM.blade.y + 4);
+      ctx.stroke();
+
+      // Flying scraped waste toner particles
+      state.wasteParticles.forEach(wp => {
+        ctx.fillStyle = `rgba(148, 163, 184, ${wp.life})`;
+        ctx.beginPath();
+        ctx.arc(wp.x, wp.y, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    function drawOPCDRumAssembly() {
+      const { x, y, r } = GEOM.drum;
+      ctx.save();
+
+      // OPC Drum Aluminum Core + Organic Photoconductor Coating
+      const grad = ctx.createRadialGradient(x - 10, y - 10, 6, x, y, r);
+      grad.addColorStop(0, '#0e7490');
+      grad.addColorStop(0.7, '#155e75');
+      grad.addColorStop(1, '#0891b2');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Inner mechanical hub & rotation spoke indicator
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(state.drumAngle);
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
+      ctx.moveTo(-r * 0.45, 0);
+      ctx.lineTo(r * 0.45, 0);
+      ctx.moveTo(0, -r * 0.45);
+      ctx.lineTo(0, r * 0.45);
+      ctx.stroke();
+      ctx.restore();
+
+      // Render Electrostatic Charges (-600V vs -100V) & Adhered Toner Segments around Drum Rim
+      for (let i = 0; i < NUM_DRUM_SEGS; i++) {
+        const seg = state.drumSurface[i];
+        const theta = (i / NUM_DRUM_SEGS) * Math.PI * 2 + state.drumAngle;
+        const sx = x + Math.cos(theta) * (r + 2);
+        const sy = y + Math.sin(theta) * (r + 2);
+
+        // Voltage Potential Overlay Ring
+        if (state.overlays.voltage) {
+          ctx.fillStyle = seg.charge <= -300 ? '#38bdf8' : '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(sx, sy, seg.charge <= -300 ? 1.8 : 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Adhered Toner Clumps on Exposed Latent Image Zones
+        if (seg.hasToner) {
+          const tx = x + Math.cos(theta) * (r + 4.5);
+          const ty = y + Math.sin(theta) * (r + 4.5);
+          ctx.fillStyle = '#090d16';
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.arc(tx, ty, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Primary Charging Roller (PCR)
+      drawRoller(GEOM.pcr.x, GEOM.pcr.y, GEOM.pcr.r, '#334155', '#38bdf8', -state.drumAngle * 2.5);
+
+      ctx.restore();
+    }
+
+    function drawLaserBeam() {
+      ctx.save();
+      const diodeX = GEOM.lsu.x + 36;
+      const diodeY = GEOM.lsu.y + 27;
+      const polyX = GEOM.polygon.x;
+      const polyY = GEOM.polygon.y;
+      const foldX = GEOM.lsu.x + 155;
+      const foldY = GEOM.lsu.y + 25;
+
+      // Target exposure point on OPC drum top-left rim
+      const targetAngle = 4.45;
+      const drumHitX = GEOM.drum.x + Math.cos(targetAngle) * GEOM.drum.r;
+      const drumHitY = GEOM.drum.y + Math.sin(targetAngle) * GEOM.drum.r;
+
+      // Beam from Laser Diode to Polygon Mirror is always active
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(diodeX, diodeY);
+      ctx.lineTo(polyX, polyY);
+      ctx.stroke();
+
+      // Modulated Raster Beam from Polygon -> Fold Mirror -> OPC Drum
+      if (state.laserActive) {
+        ctx.strokeStyle = '#ff1e42';
+        ctx.lineWidth = 2.4;
+        ctx.shadowColor = '#ff1e42';
+        ctx.shadowBlur = 10;
+
+        ctx.beginPath();
+        ctx.moveTo(polyX, polyY);
+        ctx.lineTo(foldX, foldY);
+
+        if (state.fault === 'dirty_lsu') {
+          // Beam blocked at dirty slit glass!
+          ctx.lineTo(GEOM.lsu.x + 145, GEOM.lsu.y + GEOM.lsu.h);
+          ctx.stroke();
+        } else {
+          ctx.lineTo(drumHitX, drumHitY);
+          ctx.stroke();
+
+          // Glowing discharge flash point on OPC Drum
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(drumHitX, drumHitY, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawActiveSheets() {
+      ctx.save();
+      state.sheets.forEach(sheet => {
+        const samples = 24;
+        const tailDist = Math.max(0, sheet.headDist - sheet.length);
+        const span = sheet.headDist - tailDist;
+        if (span <= 2) return;
+
+        // Draw paper ribbon along spline
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i++) {
+          const d = tailDist + (i / samples) * span;
+          const pt = getPointAtDistance(d);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+
+        // Draw transferred toner dots riding on top of the paper after Transfer Nip (dist > 365)
+        for (let i = 1; i < samples; i += 2) {
+          const d = tailDist + (i / samples) * span;
+          if (d > 368 && state.fault !== 'dirty_lsu') {
+            const pt = getPointAtDistance(d);
+            // Before Fuser Nip (dist ~520): unfused powder; After Fuser Nip: flat bonded ink
+            const isFused = d > 525 && state.fault !== 'low_fuser';
+            ctx.fillStyle = isFused ? '#090d16' : '#334155';
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y - 2.5, isFused ? 2.0 : 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      });
+      ctx.restore();
+    }
+
+    function drawTransferAndSeparation() {
+      ctx.save();
+      // Positive Bias Transfer Charging Roller beneath OPC Drum
+      drawRoller(GEOM.transfer.x, GEOM.transfer.y, GEOM.transfer.r, '#065f46', '#34d399', -state.drumAngle);
+
+      // +1450V Electrostatic Field Arrows pointing upward through paper nip
+      if (state.overlays.voltage) {
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 1.5;
+        for (let dx = -6; dx <= 6; dx += 6) {
+          const ax = GEOM.transfer.x + dx;
+          ctx.beginPath();
+          ctx.moveTo(ax, GEOM.transfer.y - 6);
+          ctx.lineTo(ax, GEOM.transfer.y - 16);
+          ctx.stroke();
+        }
+      }
+
+      // Static Charge Eliminator Teeth right after Transfer Nip
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      const sx = 514;
+      const sy = 352;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + 8);
+      ctx.lineTo(sx - 3, sy);
+      ctx.lineTo(sx + 2, sy + 7);
+      ctx.lineTo(sx + 4, sy - 1);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawOnDemandFixingAssembly() {
+      ctx.save();
+      const fx = GEOM.fuserFilm.x;
+      const fy = GEOM.fuserFilm.y;
+      const fr = GEOM.fuserFilm.r;
+
+      // Thin Cylindrical Fixing Film Sleeve
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = state.fault === 'low_fuser' ? '#64748b' : '#f97316';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Low-Thermal-Capacity Ceramic Heater Element pressed directly at the nip!
+      ctx.save();
+      ctx.translate(fx + 9, fy + 8);
+      ctx.rotate(0.75);
+      const isHot = state.fault !== 'low_fuser';
+      ctx.fillStyle = isHot ? '#ef4444' : '#475569';
+      if (isHot) {
+        ctx.shadowColor = '#f97316';
+        ctx.shadowBlur = 14;
+      }
+      roundRect(ctx, -11, -3, 22, 6, 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Lower Elastic Silicone Pressure Roller
+      drawRoller(GEOM.fuserPress.x, GEOM.fuserPress.y, GEOM.fuserPress.r, '#7c2d12', '#fb923c', -state.drumAngle * 1.3);
+
+      ctx.restore();
+    }
+
+    function drawTransportRollers() {
+      // Registration Rollers Pair
+      drawRoller(GEOM.regTop.x, GEOM.regTop.y, GEOM.regTop.r, '#334155', '#cbd5e1', state.drumAngle * 1.5);
+      drawRoller(GEOM.regBot.x, GEOM.regBot.y, GEOM.regBot.r, '#334155', '#cbd5e1', -state.drumAngle * 1.5);
+
+      // Face-Down Delivery Exit Rollers Pair
+      drawRoller(GEOM.exitTop.x, GEOM.exitTop.y, GEOM.exitTop.r, '#334155', '#cbd5e1', -state.drumAngle * 1.5);
+      drawRoller(GEOM.exitBot.x, GEOM.exitBot.y, GEOM.exitBot.r, '#334155', '#cbd5e1', state.drumAngle * 1.5);
+    }
+
+    function drawRoller(x, y, r, fill, stroke, angle) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Shaft & rotation tick mark
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.32, 0, Math.PI * 2);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(r * 0.85, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawComponentCallouts() {
+      const labels = [
+        { text: 'DADF & CIS SCANNER', x: 455, y: 45, align: 'center', color: '#c084fc' },
+        { text: 'FACE-DOWN DELIVERY TRAY', x: 410, y: 162, align: 'center', color: '#94a3b8' },
+        { text: 'LASER SCANNER UNIT (LSU)', x: 335, y: 173, align: 'left', color: '#fb7185' },
+        { text: '1. PCR (-600V)', x: 378, y: 263, align: 'right', color: '#38bdf8' },
+        { text: '3. DEVELOPING', x: 305, y: 382, align: 'left', color: '#cbd5e1' },
+        { text: 'OPC DRUM', x: 470, y: 315, align: 'center', color: '#ffffff' },
+        { text: '7. CLEANING BLADE', x: 545, y: 243, align: 'left', color: '#c084fc' },
+        { text: '6. ON-DEMAND CERAMIC FUSER', x: 642, y: 232, align: 'left', color: '#fb923c' },
+        { text: '4. TRANSFER (+1450V)', x: 470, y: 403, align: 'center', color: '#34d399' },
+        { text: 'PAPER CASSETTE (250-SHEET)', x: 430, y: 512, align: 'center', color: '#94a3b8' }
+      ];
+
+      ctx.save();
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.textBaseline = 'middle';
+
+      labels.forEach(lbl => {
+        ctx.textAlign = lbl.align;
+        ctx.fillStyle = lbl.color;
+        ctx.fillText(lbl.text, lbl.x, lbl.y);
+      });
+      ctx.restore();
+    }
+
+    function drawActiveStageHighlight() {
+      const st = STAGES.find(s => s.id === state.activeStage);
+      if (!st) return;
+
+      ctx.save();
+      const pulse = 1 + Math.sin(state.time * 5) * 0.08;
+      ctx.strokeStyle = '#cc0000';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
+      ctx.lineDashOffset = -state.time * 25;
+      ctx.beginPath();
+      ctx.arc(st.focus.x, st.focus.y, 46 * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Stage Tag Pill
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#cc0000';
+      roundRect(ctx, st.focus.x - 42, st.focus.y - 64, 84, 18, 5);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`STAGE 0${st.id}`, st.focus.x, st.focus.y - 55);
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    // --- Interactive Pan & Zoom Listeners (Mouse + Touch) ---
+    canvas.addEventListener('mousedown', e => {
+      state.isDragging = true;
+      state.dragStart = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (!state.isDragging) return;
+      const dx = e.clientX - state.dragStart.x;
+      const dy = e.clientY - state.dragStart.y;
+      state.dragStart = { x: e.clientX, y: e.clientY };
+      state.camera.targetX += dx;
+      state.camera.targetY += dy;
+    });
+
+    window.addEventListener('mouseup', () => {
+      state.isDragging = false;
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
+      state.camera.targetZoom = Math.max(0.75, Math.min(3.2, state.camera.targetZoom * zoomFactor));
+    }, { passive: false });
+
+    // Touch pan support
+    let lastTouchDist = null;
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) {
+        state.isDragging = true;
+        state.dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      } else if (e.touches.length === 2) {
+        lastTouchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', e => {
+      if (e.touches.length === 1 && state.isDragging) {
+        const dx = e.touches[0].clientX - state.dragStart.x;
+        const dy = e.touches[0].clientY - state.dragStart.y;
+        state.dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        state.camera.targetX += dx;
+        state.camera.targetY += dy;
+      } else if (e.touches.length === 2 && lastTouchDist) {
+        const newDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const scale = newDist / lastTouchDist;
+        state.camera.targetZoom = Math.max(0.75, Math.min(3.2, state.camera.targetZoom * scale));
+        lastTouchDist = newDist;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', () => {
+      state.isDragging = false;
+      lastTouchDist = null;
+    });
+
+    // --- Main Animation Loop ---
+    let lastFrameTime = performance.now();
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      updateSimulation(dt);
+      renderCanvas();
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = function () {
+      initDrumSurface();
+      buildStageButtons();
+      selectStage(1);
+      renderOutputPreview();
+      resizeCanvas();
+      spawnSheet();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
